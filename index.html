@@ -2,24 +2,139 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Alder Districts of Madison</title>
-    <!--Link the syle files here.-->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Who Represents You? Madison, Wisconsin</title>
+    <meta name="description" content="An interactive map of every level of government, from the Madison city council and Dane County Board to the Wisconsin Legislature and Congress, and the people elected to each one.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="css/leaflet.css">
-    <link rel="stylesheet" href="css/Control.Geocoder.css">
     <link rel="stylesheet" href="css/style.css">
-
-
 </head>
 <body>
+    <div id="app">
+        <aside id="panel" aria-label="Map controls and information">
+            <header>
+                <svg class="dome" viewBox="0 0 200 150" aria-hidden="true"><path d="M97 4h6v14h-6zM92 18h16v12H92zM84 30h32v6H84zM66 72c0-22 15-36 34-36s34 14 34 36zM60 72h80v7H60zM66 79h8v24h-8zM80 79h8v24h-8zM96 79h8v24h-8zM112 79h8v24h-8zM126 79h8v24h-8zM56 103h88v8H56zM6 111h188v7H6zM12 118h10v26H12zM30 118h10v26H30zM48 118h10v26H48zM70 118h10v26H70zM88 118h24v26H88zM120 118h10v26h-10zM142 118h10v26h-10zM160 118h10v26h-10zM178 118h10v26h-10zM0 144h200v6H0z"/></svg>
+                <h1>Who Represents You?</h1>
+                <p>From your Madison alder to Congress, see every level of government on one map.</p>
+                <form id="search" role="search">
+                    <label for="address" class="sr">Address</label>
+                    <div class="search-row">
+                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21"/></svg>
+                        <input id="address" type="search" placeholder="Enter your address" autocomplete="street-address">
+                        <button type="submit">Find</button>
+                    </div>
+                    <div id="search-status" role="status" aria-live="polite"></div>
+                </form>
+                <div class="quick">
+                    <button type="button" id="locate"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18a6 6 0 100-12 6 6 0 000 12zM12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Use my location</button>
+                    <button type="button" id="tour-start"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Take the tour</button>
+                </div>
+            </header>
 
-    <div id="map"></div>
+            <div class="tabs" role="tablist" aria-label="Panel sections">
+                <button type="button" role="tab" id="tab-layers" aria-controls="view-layers" aria-selected="true">Map layers</button>
+                <button type="button" role="tab" id="tab-reps" aria-controls="view-reps" aria-selected="false" tabindex="-1">My officials</button>
+                <button type="button" role="tab" id="tab-learn" aria-controls="view-learn" aria-selected="false" tabindex="-1">Learn</button>
+            </div>
 
-    <script type="text/javascript" src="js/leaflet.js"></script>
-    <script type="text/javascript" src="js/alderdistricts1.js"></script>
-    <script type="text/javascript" src="js/Control.Geocoder.js"></script>
-    <script type="text/javascript" src="js/script.js"></script>
-    
+            <div id="views">
+                <section id="view-layers" role="tabpanel" aria-labelledby="tab-layers">
+                    <div class="layer-actions">
+                        <span>Switch on a level to see its districts</span>
+                        <button type="button" id="all-on" class="btn-link">All on</button>
+                        <button type="button" id="all-off" class="btn-link">All off</button>
+                    </div>
+                    <div id="layer-list"></div>
+                </section>
+                <section id="view-reps" role="tabpanel" aria-labelledby="tab-reps" hidden></section>
+                <section id="view-learn" role="tabpanel" aria-labelledby="tab-learn" hidden></section>
+            </div>
+            <footer>
+                <span>Created by <b>Abdullah Ameen</b></span>
+                <button type="button" class="btn-link" data-about>About this map</button>
+            </footer>
+        </aside>
+
+        <main id="map-wrap">
+            <div id="map" aria-label="Map of government districts"></div>
+            <div id="zooms" role="group" aria-label="Map view">
+                <button type="button" id="zoom-out" class="zoom-step" aria-label="Zoom out">&minus;</button>
+                <button type="button" id="zoom-in" class="zoom-step" aria-label="Zoom in">+</button>
+                <button type="button" data-zoom="city">Madison</button>
+                <button type="button" data-zoom="county">Dane County</button>
+                <button type="button" data-zoom="state">Wisconsin</button>
+                <button type="button" data-zoom="nation">U.S.</button>
+            </div>
+            <button type="button" id="expand" class="btn-dark" aria-pressed="false">Bigger map</button>
+            <div id="tour" role="dialog" aria-labelledby="tour-title" hidden>
+                <div class="slide-head">
+                    <div class="tour-top">
+                        <span id="tour-level"></span>
+                        <span id="tour-count"></span>
+                        <button type="button" id="tour-close">Close</button>
+                    </div>
+                    <div class="slide-title"><span id="tour-icon"></span><h2 id="tour-title" tabindex="-1"></h2></div>
+                    <div class="slide-progress" aria-hidden="true"><i id="tour-bar"></i></div>
+                </div>
+                <div id="tour-body"></div>
+                <div class="tour-nav">
+                    <button type="button" id="tour-prev" class="btn-plain">Back</button>
+                    <button type="button" id="tour-next" class="btn-primary">Next</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Map effects: shadows fall outside the districts only, so lines stay crisp and colors stay clean -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <filter id="lift" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+            <feComponentTransfer in="SourceAlpha" result="shape"><feFuncA type="linear" slope="8"/></feComponentTransfer>
+            <feOffset in="shape" dx="1" dy="1"/><feGaussianBlur stdDeviation="1.8"/>
+            <feComposite in2="shape" operator="out"/>
+            <feColorMatrix values="0 0 0 0 .03  0 0 0 0 .11  0 0 0 0 .17  0 0 0 .22 0" result="outside"/>
+            <feMerge><feMergeNode in="outside"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="lift-more" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+            <feComponentTransfer in="SourceAlpha" result="shape"><feFuncA type="linear" slope="8"/></feComponentTransfer>
+            <feOffset in="shape" dx="1" dy="2"/><feGaussianBlur stdDeviation="3"/>
+            <feComposite in2="shape" operator="out"/>
+            <feColorMatrix values="0 0 0 0 .03  0 0 0 0 .11  0 0 0 0 .17  0 0 0 .4 0" result="outside"/>
+            <feMerge><feMergeNode in="outside"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+    </svg>
+    <style>
+        .lifted > svg, .lifted > canvas { filter: url(#lift); }
+        .picked > svg, .picked > canvas { filter: url(#lift-more); }
+    </style>
+
+    <dialog id="about" aria-labelledby="about-title">
+        <h2 id="about-title">About this map</h2>
+        <p>This map shows how one address belongs to many governments at once, and who is elected to each of them. It is a free educational resource for the public.</p>
+        <p class="author">Created by <b>Abdullah Ameen</b></p>
+        <h3>Where the information comes from</h3>
+        <ul>
+            <li><b>City and county officials:</b> <a href="https://www.cityofmadison.com/council" target="_blank" rel="noopener">Madison Common Council</a> and <a href="https://board.danecounty.gov/supervisors" target="_blank" rel="noopener">Dane County Board</a></li>
+            <li><b>State legislators:</b> <a href="https://docs.legis.wisconsin.gov/2025/legislators/assembly" target="_blank" rel="noopener">Wisconsin Legislature</a></li>
+            <li><b>Congress:</b> <a href="https://unitedstates.github.io/congress-legislators/" target="_blank" rel="noopener">congress-legislators project</a></li>
+            <li><b>November 2026 winners:</b> <a href="https://en.wikipedia.org/wiki/2026_Wisconsin_elections" target="_blank" rel="noopener">Wikipedia</a>, from unofficial results</li>
+            <li><b>Madison School Board:</b> news reports and election listings</li>
+            <li><b>District lines:</b> City of Madison, Dane County and the <a href="https://tigerweb.geo.census.gov" target="_blank" rel="noopener">U.S. Census Bureau</a></li>
+            <li><b>Background maps:</b> Esri, HERE, Garmin, USGS, Maxar, Earthstar Geographics</li>
+            <li><b>Address search:</b> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></li>
+            <li><b>Built with:</b> <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a></li>
+        </ul>
+        <h3>Good to know</h3>
+        <p>Names were last checked <span id="about-checked"></span>. District lines are simplified and the colors only tell neighbors apart. They do not stand for a party. People-per-seat figures are averages from the 2020 census. To confirm your ballot, use <a href="https://myvote.wi.gov" target="_blank" rel="noopener">MyVote Wisconsin</a>.</p>
+        <p>Addresses you search are sent to OpenStreetMap to find them on the map. This site does not store them.</p>
+        <button type="button" class="btn-primary" data-close>Close</button>
+    </dialog>
+
+    <script src="js/leaflet.js"></script>
+    <script src="js/data/boundaries.js"></script>
+    <script src="js/data/officials.js"></script>
+    <script src="js/data/us-officials.js"></script>
+    <script src="js/script.js"></script>
 </body>
 </html>
